@@ -8,9 +8,17 @@ interface SidebarProps {
   isAdmin: boolean;
   onLogout: () => void;
   onLoginClick: () => void;
+  onPasswordChangeClick?: () => void;
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ currentView, setView, isAdmin, onLogout, onLoginClick }) => {
+const Sidebar: React.FC<SidebarProps> = ({ 
+  currentView, 
+  setView, 
+  isAdmin, 
+  onLogout, 
+  onLoginClick,
+  onPasswordChangeClick 
+}) => {
   const menuItems = [
     { id: 'dashboard', label: '대시보드', icon: '📊' },
     { id: 'members', label: '회원 관리', icon: '👥' },
@@ -44,17 +52,26 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, setView, isAdmin, onLogo
           </button>
         ))}
       </nav>
-      <div className="p-4 border-t border-slate-800">
+      <div className="p-4 border-t border-slate-800 space-y-4">
         {isAdmin ? (
-          <div className="space-y-3 px-4">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-amber-500 text-white flex items-center justify-center font-bold shadow-lg">
-                AD
+          <div className="px-4 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full bg-amber-500 text-white flex items-center justify-center font-bold shadow-lg">
+                  AD
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-sm font-bold text-white leading-tight">마스터 관리자</span>
+                  <span className="text-[10px] text-amber-400 font-black uppercase tracking-wider">Authenticated</span>
+                </div>
               </div>
-              <div className="flex flex-col">
-                <span className="text-sm font-bold text-white leading-tight">마스터 관리자</span>
-                <span className="text-[10px] text-amber-400 font-black uppercase tracking-wider">Authenticated</span>
-              </div>
+              <button 
+                onClick={onPasswordChangeClick}
+                className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-400 transition-colors"
+                title="비밀번호 변경"
+              >
+                ⚙️
+              </button>
             </div>
             <button 
               onClick={onLogout}

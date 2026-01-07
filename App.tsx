@@ -20,13 +20,25 @@ const App: React.FC = () => {
   // Auth State
   const [isAdmin, setIsAdmin] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [adminPassword, setAdminPassword] = useState('1995'); // Initial password set to 1995
   
+  // Password Change State
+  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  const [passwordForm, setPasswordForm] = useState({
+    current: '',
+    new: '',
+    confirm: ''
+  });
+  const [passwordError, setPasswordError] = useState('');
+
   // Announcement States
   const [isAnnModalOpen, setIsAnnModalOpen] = useState(false);
+  const [isAnnDeleteConfirmOpen, setIsAnnDeleteConfirmOpen] = useState(false);
+  const [annToDelete, setAnnToDelete] = useState<Announcement | null>(null);
   const [newAnn, setNewAnn] = useState({ title: '', content: '' });
 
   const handleAdminLogin = (password: string) => {
-    if (password === '1234') {
+    if (password === adminPassword) {
       setIsAdmin(true);
       return true;
     }
@@ -36,6 +48,28 @@ const App: React.FC = () => {
   const handleLogout = () => {
     setIsAdmin(false);
     setCurrentView('dashboard');
+  };
+
+  const handlePasswordChange = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (passwordForm.current !== adminPassword) {
+      setPasswordError('현재 비밀번호가 일치하지 않습니다.');
+      return;
+    }
+    if (passwordForm.new !== passwordForm.confirm) {
+      setPasswordError('새 비밀번호가 서로 일치하지 않습니다.');
+      return;
+    }
+    if (passwordForm.new.length < 4) {
+      setPasswordError('비밀번호는 최소 4자리 이상이어야 합니다.');
+      return;
+    }
+
+    setAdminPassword(passwordForm.new);
+    setIsPasswordModalOpen(false);
+    setPasswordForm({ current: '', new: '', confirm: '' });
+    setPasswordError('');
+    alert('비밀번호가 성공적으로 변경되었습니다.');
   };
 
   const addMember = (newMemberData: any) => {
@@ -74,10 +108,17 @@ const App: React.FC = () => {
     setIsAnnModalOpen(false);
   };
 
-  const deleteAnnouncement = (id: string) => {
+  const triggerAnnDelete = (ann: Announcement) => {
     if (!isAdmin) return;
-    if (window.confirm("이 공지사항을 삭제하시겠습니까?")) {
-      setAnnouncements(prev => prev.filter(a => a.id !== id));
+    setAnnToDelete(ann);
+    setIsAnnDeleteConfirmOpen(true);
+  };
+
+  const confirmDeleteAnnouncement = () => {
+    if (annToDelete) {
+      setAnnouncements(prev => prev.filter(a => a.id !== annToDelete.id));
+      setIsAnnDeleteConfirmOpen(false);
+      setAnnToDelete(null);
     }
   };
 
@@ -109,7 +150,11 @@ const App: React.FC = () => {
     setMembers(prevMembers => prevMembers.map(m => {
       if (m.id === memberId) {
         const newScores = [...m.scores, entry];
-        const newAvg = Math.round(newScores.reduce((acc, curr) => acc + curr.value, 0) / (newScores.length || 1));
+        const allGames = newScores.flatMap(s => s.games);
+        const totalPins = allGames.reduce((acc, curr) => acc + curr, 0);
+        const totalGames = allGames.length;
+        const newAvg = totalGames > 0 ? Math.round(totalPins / totalGames) : 0;
+        
         return { ...m, scores: newScores, averageScore: newAvg };
       }
       return m;
@@ -163,8 +208,8 @@ const App: React.FC = () => {
                   <div key={ann.id} className="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 transition-all hover:shadow-md relative group">
                     {isAdmin && (
                       <button 
-                        onClick={() => deleteAnnouncement(ann.id)}
-                        className="absolute top-4 right-4 text-slate-300 hover:text-red-500 transition-colors p-2"
+                        onClick={() => triggerAnnDelete(ann)}
+                        className="absolute top-4 right-4 text-slate-300 hover:text-red-500 transition-colors p-2 rounded-lg hover:bg-red-50"
                         title="공지 삭제"
                       >
                         ✕
@@ -186,6 +231,7 @@ const App: React.FC = () => {
               </div>
             )}
 
+            {/* Announcement Creation Modal */}
             {isAdmin && isAnnModalOpen && (
               <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
                 <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
@@ -235,6 +281,36 @@ const App: React.FC = () => {
                 </div>
               </div>
             )}
+
+            {/* Announcement Deletion Confirmation Modal */}
+            {isAdmin && isAnnDeleteConfirmOpen && (
+              <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+                <div className="bg-white rounded-3xl w-full max-w-sm shadow-2xl p-8 text-center animate-in fade-in zoom-in duration-200">
+                  <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-4">
+                    🗑️
+                  </div>
+                  <h3 className="text-xl font-bold text-slate-800">공지사항 삭제 확인</h3>
+                  <p className="text-slate-500 mt-2">
+                    <span className="font-bold text-slate-800">[{annToDelete?.title}]</span><br/>
+                    이 공지사항을 정말로 삭제하시겠습니까?
+                  </p>
+                  <div className="mt-8 flex gap-3">
+                    <button 
+                      onClick={() => setIsAnnDeleteConfirmOpen(false)}
+                      className="flex-1 py-3 border border-slate-200 rounded-xl font-bold text-slate-500 hover:bg-slate-50 transition-colors"
+                    >
+                      취소
+                    </button>
+                    <button 
+                      onClick={confirmDeleteAnnouncement}
+                      className="flex-1 py-3 bg-red-500 text-white rounded-xl font-bold hover:bg-red-600 shadow-lg transition-all"
+                    >
+                      삭제하기
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         );
       default:
@@ -250,6 +326,7 @@ const App: React.FC = () => {
         isAdmin={isAdmin} 
         onLogout={handleLogout} 
         onLoginClick={() => setIsLoginModalOpen(true)}
+        onPasswordChangeClick={() => setIsPasswordModalOpen(true)}
       />
       
       <main className="flex-1 pb-24 md:pb-8">
@@ -278,11 +355,78 @@ const App: React.FC = () => {
 
       <MobileNav currentView={currentView} setView={setCurrentView} />
 
+      {/* Admin Login Modal */}
       {isLoginModalOpen && (
         <AdminLogin 
           onLogin={handleAdminLogin} 
           onClose={() => setIsLoginModalOpen(false)} 
         />
+      )}
+
+      {/* Password Change Modal */}
+      {isAdmin && isPasswordModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[110] flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl w-full max-w-sm shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div className="p-6 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+              <h3 className="text-lg font-bold text-slate-800">비밀번호 변경</h3>
+              <button onClick={() => setIsPasswordModalOpen(false)} className="text-slate-400 hover:text-slate-600">✕</button>
+            </div>
+            <form onSubmit={handlePasswordChange} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1 uppercase">현재 비밀번호</label>
+                <input 
+                  type="password" 
+                  value={passwordForm.current}
+                  onChange={e => setPasswordForm({...passwordForm, current: e.target.value})}
+                  className="w-full border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-amber-500 outline-none" 
+                  required 
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1 uppercase">새 비밀번호</label>
+                <input 
+                  type="password" 
+                  value={passwordForm.new}
+                  onChange={e => setPasswordForm({...passwordForm, new: e.target.value})}
+                  className="w-full border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-amber-500 outline-none" 
+                  required 
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1 uppercase">새 비밀번호 확인</label>
+                <input 
+                  type="password" 
+                  value={passwordForm.confirm}
+                  onChange={e => setPasswordForm({...passwordForm, confirm: e.target.value})}
+                  className="w-full border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-amber-500 outline-none" 
+                  required 
+                />
+              </div>
+              
+              {passwordError && (
+                <div className="text-red-500 text-xs font-bold bg-red-50 p-2 rounded-lg border border-red-100">
+                  ⚠️ {passwordError}
+                </div>
+              )}
+
+              <div className="pt-2 flex gap-2">
+                <button 
+                  type="button" 
+                  onClick={() => setIsPasswordModalOpen(false)}
+                  className="flex-1 py-3 border border-slate-200 rounded-xl font-bold text-slate-500 hover:bg-slate-50"
+                >
+                  취소
+                </button>
+                <button 
+                  type="submit" 
+                  className="flex-1 py-3 bg-slate-900 text-white rounded-xl font-bold hover:bg-slate-800"
+                >
+                  변경 저장
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );

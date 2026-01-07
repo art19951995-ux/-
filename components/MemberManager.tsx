@@ -11,6 +11,9 @@ interface MemberManagerProps {
 
 const MemberManager: React.FC<MemberManagerProps> = ({ members, onAddMember, onDeleteMember, isAdmin }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [memberToDelete, setMemberToDelete] = useState<{id: string, name: string} | null>(null);
+  
   const [newMember, setNewMember] = useState({
     name: '',
     style: 'Classic' as Position,
@@ -28,9 +31,16 @@ const MemberManager: React.FC<MemberManagerProps> = ({ members, onAddMember, onD
     }
   };
 
-  const handleDelete = (id: string, name: string) => {
-    if (window.confirm(`${name} 회원을 명단에서 삭제하시겠습니까?`)) {
-      onDeleteMember(id);
+  const openDeleteConfirm = (id: string, name: string) => {
+    setMemberToDelete({ id, name });
+    setIsConfirmOpen(true);
+  };
+
+  const confirmDelete = () => {
+    if (memberToDelete) {
+      onDeleteMember(memberToDelete.id);
+      setIsConfirmOpen(false);
+      setMemberToDelete(null);
     }
   };
 
@@ -94,12 +104,9 @@ const MemberManager: React.FC<MemberManagerProps> = ({ members, onAddMember, onD
                     {isAdmin && (
                       <td className="px-8 py-4 text-right">
                         <div className="flex justify-end gap-3">
-                          <button className="text-slate-300 hover:text-amber-500 transition-colors" title="정보 수정">
-                            ✏️
-                          </button>
                           <button 
-                            onClick={() => handleDelete(member.id, member.name)}
-                            className="text-slate-300 hover:text-red-500 transition-colors"
+                            onClick={() => openDeleteConfirm(member.id, member.name)}
+                            className="text-slate-300 hover:text-red-500 transition-colors p-2 rounded-lg hover:bg-red-50"
                             title="회원 삭제"
                           >
                             🗑️
@@ -115,6 +122,37 @@ const MemberManager: React.FC<MemberManagerProps> = ({ members, onAddMember, onD
         )}
       </div>
 
+      {/* Delete Confirmation Modal */}
+      {isAdmin && isConfirmOpen && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl w-full max-w-sm shadow-2xl p-8 text-center animate-in fade-in zoom-in duration-200">
+            <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-4">
+              ⚠️
+            </div>
+            <h3 className="text-xl font-bold text-slate-800">회원 삭제 확인</h3>
+            <p className="text-slate-500 mt-2">
+              <span className="font-bold text-slate-800">[{memberToDelete?.name}]</span> 회원을 정말로 삭제하시겠습니까?<br/>
+              이 작업은 되돌릴 수 없으며 모든 점수가 삭제됩니다.
+            </p>
+            <div className="mt-8 flex gap-3">
+              <button 
+                onClick={() => setIsConfirmOpen(false)}
+                className="flex-1 py-3 border border-slate-200 rounded-xl font-bold text-slate-500 hover:bg-slate-50 transition-colors"
+              >
+                취소
+              </button>
+              <button 
+                onClick={confirmDelete}
+                className="flex-1 py-3 bg-red-500 text-white rounded-xl font-bold hover:bg-red-600 shadow-lg transition-all"
+              >
+                삭제하기
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Member Modal */}
       {isAdmin && isModalOpen && (
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">

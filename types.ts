@@ -3,7 +3,8 @@ export type Position = 'Classic' | 'Two-Handed' | 'Backup' | 'Stroker' | 'Cranke
 
 export interface ScoreEntry {
   date: string;
-  value: number;
+  games: number[]; // Array of scores (e.g., [180, 210, 195])
+  dailyAvg: number;
 }
 
 export type CouponActionType = 'PURCHASE' | 'USE';
@@ -24,7 +25,6 @@ export interface Member {
   averageScore: number;
   scores: ScoreEntry[];
   duesPaidMonths: string[]; // Format: "2024-05"
-  // Added properties to fix FinanceManager errors
   couponsRemaining: number;
   couponHistory: { date: string; count: number }[];
 }
