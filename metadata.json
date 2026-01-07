@@ -1,0 +1,7 @@
+{
+  "name": "Copy of VolUp Manager",
+  "description": "A premium volleyball club management application for tracking members, schedules, attendance, and match statistics with an AI-powered coach assistant.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
